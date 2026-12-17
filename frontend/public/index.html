@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PixelDex</title>
+  <meta name="description" content="A tiny pixel showcase of every Pokémon.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/press-start-2p.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Pixel<span>Dex</span></h1>
+      <p class="tagline">a tiny pixel showcase · 1025 friends</p>
+    </div>
+    <div id="status" class="status is-checking" role="status">
+      <span class="dot" aria-hidden="true"></span><span class="label">checking API…</span>
+    </div>
+  </header>
+
+  <nav id="gens" class="gens" aria-label="Generations"></nav>
+
+  <section class="controls" aria-label="Filters">
+    <label class="search">
+      <span class="sr-only">Search by name or number</span>
+      <input id="search" type="search" placeholder="search name or #" autocomplete="off" spellcheck="false">
+    </label>
+    <label class="select">
+      <span class="sr-only">Filter by type</span>
+      <select id="type"><option value="">all types</option></select>
+    </label>
+    <button id="shiny" class="toggle" type="button" aria-pressed="false"><span class="icon" aria-hidden="true">✦</span>shiny</button>
+    <button id="animate" class="toggle" type="button" aria-pressed="false"><span class="icon" aria-hidden="true">▶</span>animate</button>
+  </section>
+
+  <main>
+    <p id="count" class="count" aria-live="polite"></p>
+    <div id="grid" class="grid"></div>
+    <div id="message" class="message" hidden></div>
+  </main>
+
+  <dialog id="detail" class="detail" aria-labelledby="d-name">
+    <div class="detail-inner" id="detail-body"></div>
+  </dialog>
+
+  <footer class="foot">
+    sprites from <a href="https://github.com/PokeAPI/sprites" rel="noopener">PokeAPI/sprites</a> · data from <a href="https://pokeapi.co" rel="noopener">pokeapi.co</a> ·
+    a fan project, not affiliated with Nintendo, Game Freak or The Pokémon Company
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
