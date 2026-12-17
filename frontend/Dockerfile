@@ -5,7 +5,7 @@ FROM nginx:1.27-alpine
 # On EC2 this is the VM's Tailscale IP, e.g. http://100.101.102.103:3000
 # Use an IP address (not a hostname) and no trailing slash.
 # 127.0.0.1 only works when backend and frontend run on the same machine.
-ENV BACKEND_URL=http://127.0.0.1:3000 \
+ENV BACKEND_URL=http://100.106.58.119:3000 \
     PORT=80
 
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
