@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
 const { createClient, evolutionStages } = require('../pokeapi');
-const { createServer } = require('../server');
+const { createServer, dailyId } = require('../server');
 
 // A tiny fake PokeAPI that counts how often each path is requested.
 function fakePokeApi() {
@@ -50,9 +50,9 @@ function fakePokeApi() {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, hits, base: `http://127.0.0.1:${server.address().port}/api/v2` })));
 }
 
-async function withApp(fn) {
+async function withApp(fn, options) {
   const fake = await fakePokeApi();
-  const app = createServer(createClient({ base: fake.base, timeoutMs: 2000 }));
+  const app = createServer(createClient({ base: fake.base, timeoutMs: 2000 }), options);
   await new Promise((r) => app.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${app.address().port}`;
   try {
@@ -122,4 +122,28 @@ test('branching evolutions become one stage with several members', () => {
     { species: { name: 'jolteon', url: '/pokemon-species/135/' }, evolves_to: [] },
   ] };
   assert.deepEqual(evolutionStages(chain).map((s) => s.map((p) => p.id)), [[133], [134, 135]]);
+});
+
+test("today's pick: the backend picks one Pokemon per day and says which server picked it", () => withApp(async (url) => {
+  const res = await fetch(`${url}/api/featured`);
+  assert.equal(res.status, 200);
+  const f = await res.json();
+  assert.equal(f.date, '2026-12-18');
+  assert.equal(f.id, 1);
+  assert.equal(f.displayName, 'Bulbasaur');
+  assert.deepEqual(f.types, ['grass', 'poison']);
+  assert.ok(f.pickedBy, 'names the server');
+  // cached until midnight UTC (18:00 -> 6 hours left)
+  assert.equal(res.headers.get('cache-control'), 'public, max-age=21600');
+}, { featuredId: () => 1, now: () => new Date('2026-12-18T18:00:00Z') }));
+
+test("today's pick: same date gives the same Pokemon, and the pick varies from day to day", () => {
+  assert.equal(dailyId('2026-12-18'), dailyId('2026-12-18'));
+  const picks = new Set();
+  for (let d = 1; d <= 31; d++) {
+    const id = dailyId(`2026-12-${String(d).padStart(2, '0')}`);
+    assert.ok(id >= 1 && id <= 1025, `in range: ${id}`);
+    picks.add(id);
+  }
+  assert.ok(picks.size >= 25, `varied enough: ${picks.size} different in a month`);
 });

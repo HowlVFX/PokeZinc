@@ -1,4 +1,4 @@
-# PokeZinc · PixelDex
+# PokeZinc · Pokédex
 
 A small, low-maintenance pixel showcase of all 1025 Pokémon, split across the hybrid cloud:
 
@@ -8,7 +8,8 @@ A small, low-maintenance pixel showcase of all 1025 Pokémon, split across the h
        ▼
  ┌──────────── AWS EC2 (public) ────────────┐        ┌──────── Debian VM (private) ────────┐
  │ frontend  (nginx, port 80)                │        │ backend  (Node, port 3000)          │
- │  • serves the page                        │ ─────► │  • /api/generations/:n              │
+ │  • serves the page                        │ ─────► │  • /api/featured  (today's pick)    │
+ │                                           │        │  • /api/generations/:n              │
  │  • forwards /api/* to BACKEND_URL         │Tailscale│  • /api/pokemon/:id                 │
  │  • rate limit 10 req/s per visitor        │        │  • caches PokeAPI results in memory │
  └───────────────────────────────────────────┘        └──────────────┬──────────────────────┘
@@ -83,8 +84,8 @@ on one side, or `BACKEND_URL` has the wrong IP. Run the three curls in order to 
 
 ```bash
 cd backend && npm start                  # http://127.0.0.1:3000/api/health
-docker build -t pixeldex-fe frontend
-docker run --rm -p 8080:80 -e BACKEND_URL=http://host.docker.internal:3000 pixeldex-fe
+docker build -t pokedex-fe frontend
+docker run --rm -p 8080:80 -e BACKEND_URL=http://host.docker.internal:3000 pokedex-fe
 # open http://localhost:8080
 ```
 

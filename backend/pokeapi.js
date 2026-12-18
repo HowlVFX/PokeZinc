@@ -67,7 +67,7 @@ function createClient({ base = process.env.POKEAPI_BASE || DEFAULT_BASE, fetchIm
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
         const res = await fetchImpl(base + path, {
-          headers: { accept: 'application/json', 'user-agent': 'pixeldex/1.0' },
+          headers: { accept: 'application/json', 'user-agent': 'pokedex/1.0' },
           signal: AbortSignal.timeout(timeoutMs),
         });
         if (res.status === 404) throw new UpstreamError('Not found', 404);

@@ -4,7 +4,7 @@
 BACKEND_URL="${BACKEND_URL%/}"
 case "$BACKEND_URL" in
   http://*|https://*) ;;
-  *) echo "PixelDex: BACKEND_URL must start with http:// (got '$BACKEND_URL')" >&2 ;;
+  *) echo "Pokedex: BACKEND_URL must start with http:// (got '$BACKEND_URL')" >&2 ;;
 esac
 export BACKEND_URL
-echo "PixelDex: forwarding /api/ to $BACKEND_URL"
+echo "Pokedex: forwarding /api/ to $BACKEND_URL"

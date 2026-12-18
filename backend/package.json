@@ -1,8 +1,8 @@
 {
-  "name": "pixeldex-backend",
+  "name": "pokedex-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "PixelDex API: a small caching proxy in front of PokeAPI. No dependencies.",
+  "description": "Pokedex API: a small caching proxy in front of PokeAPI. No dependencies.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

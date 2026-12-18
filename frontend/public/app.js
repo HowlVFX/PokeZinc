@@ -1,5 +1,5 @@
 'use strict';
-// PixelDex frontend. Plain JavaScript, no build step: nothing to update or break later.
+// Pokedex frontend. Plain JavaScript, no build step: nothing to update or break later.
 // Data comes from our own API (/api/*, proxied by nginx to the backend VM).
 // Sprite images load straight from the PokeAPI/sprites repository on GitHub.
 
@@ -24,6 +24,7 @@ const state = {
   shiny: false,
   animate: false,
   openId: null,
+  featured: null,   // today's pick, chosen by the backend
 };
 
 const $ = (id) => document.getElementById(id);
@@ -46,10 +47,10 @@ const num = (id) => '#' + String(id).padStart(4, '0');
 const roman = (n) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] || String(n);
 
 function remember(key, value) {
-  try { localStorage.setItem('pixeldex:' + key, JSON.stringify(value)); } catch { /* private mode */ }
+  try { localStorage.setItem('pokedex:' + key, JSON.stringify(value)); } catch { /* private mode */ }
 }
 function recall(key, fallback) {
-  try { const v = localStorage.getItem('pixeldex:' + key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; }
+  try { const v = localStorage.getItem('pokedex:' + key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; }
 }
 
 async function api(path) {
@@ -179,6 +180,36 @@ function showMessage(text, retry) {
   box.hidden = false;
 }
 
+// ---------- today's pick (chosen by the backend) ----------
+async function loadFeatured() {
+  try {
+    state.featured = await api('/featured');
+    renderFeatured();
+  } catch {
+    $('featured').hidden = true; // optional extra: the page works without it
+  }
+}
+
+function renderFeatured() {
+  const f = state.featured;
+  if (!f) return;
+  const flavor = f.flavor && f.flavor.length > 150 ? f.flavor.slice(0, 147).trimEnd() + '…' : f.flavor;
+  const box = $('featured');
+  box.className = `featured t-${f.types[0] || 'normal'}`;
+  box.replaceChildren(
+    h('span', { class: 'sprite-box' }, sprite(f.id, f.displayName, { big: true, eager: true })),
+    h('div', { class: 'featured-text' },
+      h('p', { class: 'featured-label' }, h('span', { class: 'icon', 'aria-hidden': 'true' }, '★'), `today's pick · ${f.date}`),
+      h('h2', { class: 'featured-name' }, f.displayName, ' ', h('span', { class: 'featured-num' }, num(f.id))),
+      f.genus ? h('p', { class: 'featured-genus' }, f.genus) : null,
+      h('div', { class: 'types' }, f.types.map(typeChip)),
+      flavor ? h('p', { class: 'featured-flavor' }, flavor) : null,
+      h('p', { class: 'featured-by' }, `picked by the API on ${f.pickedBy}`)),
+    h('button', { class: 'btn featured-open', type: 'button', onclick: () => openDetail(f.id) }, 'open', h('span', { class: 'icon icon-after', 'aria-hidden': 'true' }, '▸')),
+  );
+  box.hidden = false;
+}
+
 // ---------- detail ----------
 async function openDetail(id) {
   id = Number(id);
@@ -266,6 +297,7 @@ function setToggle(btn, key) {
     remember(key, state[key]);
     btn.setAttribute('aria-pressed', String(state[key]));
     renderGrid();
+    renderFeatured();
     if ($('detail').open && state.openId) openDetail(state.openId);
   });
 }
@@ -303,6 +335,7 @@ async function start() {
 
   checkStatus();
   setInterval(checkStatus, 60000);
+  loadFeatured();
 
   try {
     state.gens = await api('/generations');

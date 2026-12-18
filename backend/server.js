@@ -1,10 +1,21 @@
 'use strict';
-// PixelDex API. Runs on the private Debian VM; the frontend's nginx (on EC2) forwards /api/* here.
+// Pokedex API. Runs on the private Debian VM; the frontend's nginx (on EC2) forwards /api/* here.
 const http = require('node:http');
 const os = require('node:os');
 const { createClient, GENERATIONS, MAX_ID } = require('./pokeapi');
 
-function createServer(client = createClient()) {
+// "Today's pick": the backend turns the date (UTC) into a Pokemon number, so every visitor sees
+// the same one all day and it changes at midnight UTC. FNV-1a hash of "YYYY-MM-DD", spread over 1..MAX_ID.
+function dailyId(date) {
+  let hash = 0x811c9dc5;
+  for (const ch of date) {
+    hash ^= ch.charCodeAt(0);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return (hash % MAX_ID) + 1;
+}
+
+function createServer(client = createClient(), { featuredId = dailyId, now = () => new Date() } = {}) {
   const startedAt = Date.now();
 
   function send(res, status, body, cacheSeconds = 0) {
@@ -33,7 +44,7 @@ function createServer(client = createClient()) {
     let m;
 
     if (path === '/' || path === '/api') {
-      return send(res, 200, { name: 'pixeldex-api', endpoints: ['/api/health', '/api/generations', '/api/generations/:n', '/api/pokemon/:id'] });
+      return send(res, 200, { name: 'pokedex-api', endpoints: ['/api/health', '/api/featured', '/api/generations', '/api/generations/:n', '/api/pokemon/:id'] });
     }
     if (path === '/api/health') {
       return send(res, 200, {
@@ -46,6 +57,29 @@ function createServer(client = createClient()) {
       });
     }
     if (path === '/api/generations') return send(res, 200, GENERATIONS, 3600);
+
+    if (path === '/api/featured') {
+      const today = now();
+      const date = today.toISOString().slice(0, 10);
+      const id = featuredId(date);
+      try {
+        const p = await client.pokemon(id);
+        // Browsers may keep it until midnight UTC, when the pick changes.
+        const untilMidnight = Math.max(60, Math.floor((Date.parse(`${date}T00:00:00Z`) + 86400000 - today.getTime()) / 1000));
+        return send(res, 200, {
+          date,
+          id,
+          name: p.name,
+          displayName: p.displayName,
+          genus: p.genus,
+          types: p.types,
+          flavor: p.flavor,
+          pickedBy: process.env.HC_SERVER || os.hostname(),
+        }, untilMidnight);
+      } catch (err) {
+        return failed(res, err);
+      }
+    }
 
     if ((m = /^\/api\/generations\/(\d{1,2})$/.exec(path))) {
       const n = Number(m[1]);
@@ -85,7 +119,7 @@ if (require.main === module) {
   const client = createClient();
   const server = createServer(client);
   server.listen(port, '0.0.0.0', () => {
-    console.log(`PixelDex API listening on port ${port}`);
+    console.log(`Pokedex API listening on port ${port}`);
     // Warm up in the background so the first visitor doesn't wait; failures retry on demand.
     client.generation(1).then(
       () => console.log('Warm-up done: types and generation 1 cached'),
@@ -97,4 +131,4 @@ if (require.main === module) {
   process.on('SIGINT', stop);
 }
 
-module.exports = { createServer };
+module.exports = { createServer, dailyId };

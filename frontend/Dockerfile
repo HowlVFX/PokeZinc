@@ -1,4 +1,4 @@
-# PixelDex frontend: nginx serves the page and forwards /api/* to the backend.
+# Pokedex frontend: nginx serves the page and forwards /api/* to the backend.
 FROM nginx:1.27-alpine
 
 # >>> Change BACKEND_URL to your Debian VM's address before pushing. <<<
